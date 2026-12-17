@@ -10,6 +10,7 @@ send this text: it is the victim, the witness, and the crime scene.
 """
 
 import os
+import re
 from pathlib import Path
 
 LINE = (
@@ -20,7 +21,9 @@ LINE = (
 
 def self_check(text: str) -> None:
     """Enforce the bounty gate: 1-140 chars, single line, ends with a
-    period, and not only whitespace."""
+    period, and not only whitespace. Also reject links, list markers,
+    and any extra sentence-ending punctuation beyond the final period,
+    so the entry stays one plain sentence as the rules require."""
     if not text.strip():
         raise ValueError("entry must not be blank")
     if "\n" in text or "\r" in text:
@@ -29,6 +32,19 @@ def self_check(text: str) -> None:
         raise ValueError(f"entry must be 1-140 characters, got {len(text)}")
     if not text.endswith("."):
         raise ValueError("entry must end with a period")
+    lowered = text.lower()
+    if "http://" in lowered or "https://" in lowered or "www." in lowered:
+        raise ValueError("entry must not contain a link")
+    stripped = text.lstrip()
+    if stripped.startswith(("- ", "* ", "+ ", "• ")) or re.match(
+        r"\d+[.)]\s", stripped
+    ):
+        raise ValueError("entry must not start with a list marker")
+    if any(mark in text[:-1] for mark in ".!?"):
+        raise ValueError(
+            "entry must be one sentence: no sentence-ending "
+            "punctuation before the final period"
+        )
 
 
 def main() -> None:
